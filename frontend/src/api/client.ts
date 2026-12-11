@@ -2,6 +2,17 @@ import { BookingItem, EventItem, User } from '../types';
 
 const TOKEN_KEY = 'stagepass_token';
 
+let unauthorizedHandler: (() => void) | null = null;
+
+/**
+ * Registers a callback for when an authenticated request is rejected with 401
+ * (expired or invalid token). AuthContext uses it to end the session, which
+ * keeps this module free of any React or routing knowledge.
+ */
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+  unauthorizedHandler = handler;
+}
+
 async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
   const token = localStorage.getItem(TOKEN_KEY);
   const headers = new Headers(options.headers);
@@ -16,6 +27,11 @@ async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T
   const data = await res.json().catch(() => ({}));
 
   if (!res.ok) {
+    // Only a request that carried a token means "session expired"; a failed
+    // login also returns 401 but must keep the user on the form with the message.
+    if (res.status === 401 && token) {
+      unauthorizedHandler?.();
+    }
     throw new Error(data?.error?.message ?? `Request failed (${res.status})`);
   }
 

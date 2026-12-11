@@ -1,5 +1,5 @@
-import { createContext, ReactNode, useContext, useState } from 'react';
-import { authApi } from '../api/client';
+import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from 'react';
+import { authApi, setUnauthorizedHandler } from '../api/client';
 import { User } from '../types';
 
 const TOKEN_KEY = 'stagepass_token';
@@ -46,12 +46,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     persistSession(res.token, res.user);
   };
 
-  const logout = () => {
+  const logout = useCallback(() => {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
     setToken(null);
     setUser(null);
-  };
+  }, []);
+
+  // An expired or revoked token ends the session; ProtectedRoute then
+  // redirects to the login page.
+  useEffect(() => {
+    setUnauthorizedHandler(logout);
+    return () => setUnauthorizedHandler(null);
+  }, [logout]);
 
   return (
     <AuthContext.Provider

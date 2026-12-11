@@ -70,7 +70,7 @@ export function EventCard({ event, onBook }: EventCardProps) {
 
         <button
           type="button"
-          arial-label={`Book ${event.name}`}
+          aria-label={`Book ${event.name}`}
           disabled={disabled}
           onClick={() => onBook(event)}
           className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"

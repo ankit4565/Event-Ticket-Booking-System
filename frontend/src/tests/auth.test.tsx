@@ -116,4 +116,29 @@ describe('Authentication', () => {
     expect(localStorage.getItem('stagepass_token')).toBeNull();
     expect(localStorage.getItem('stagepass_user')).toBeNull();
   });
+
+  it.each([
+    { button: /demo user/i, email: 'user@stagepass.dev', password: 'User123!', role: 'USER' },
+    { button: /demo admin/i, email: 'admin@stagepass.dev', password: 'Admin123!', role: 'ADMIN' },
+  ])('signs in with one click using the $role demo account', async ({ button, email, password, role }) => {
+    const fetchMock = mockFetch((url) => {
+      if (url.endsWith('/api/auth/login')) {
+        return jsonResponse({
+          token: 'demo-token',
+          user: { id: 'd1', name: 'Demo', email, role, createdAt: '' },
+        });
+      }
+      if (url.startsWith('/api/events')) return jsonResponse({ events: [buildEvent()] });
+      return undefined;
+    });
+
+    renderApp('/login');
+    expect(screen.getByText(email)).toBeInTheDocument();
+
+    await userEvent.setup().click(screen.getByRole('button', { name: button }));
+
+    await waitFor(() => expect(localStorage.getItem('stagepass_token')).toBe('demo-token'));
+    const [, init] = fetchMock.mock.calls.find(([u]) => String(u).endsWith('/api/auth/login'))!;
+    expect(JSON.parse(String(init?.body))).toEqual({ email, password });
+  });
 });

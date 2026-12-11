@@ -7,7 +7,7 @@ import {
   UpdateEventData,
 } from '../interfaces/event';
 
-function toEventRecord(row: PrismaEvent): EventRecord {
+export function toEventRecord(row: PrismaEvent): EventRecord {
   return {
     id: row.id,
     eventCode: row.eventCode,

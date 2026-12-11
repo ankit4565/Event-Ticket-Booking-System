@@ -94,7 +94,12 @@ export function AdminEventsPage() {
     });
   };
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = async ({ id, name }: EventItem) => {
+    // Deleting is irreversible, so ask before removing the event and its bookings.
+    const confirmed = window.confirm(
+      `Delete "${name}"? All of its bookings will be removed too. This cannot be undone.`
+    );
+    if (!confirmed) return;
     setError(null);
     setMessage(null);
     try {
@@ -325,7 +330,7 @@ export function AdminEventsPage() {
 
               <button
                 type="button"
-                onClick={() => handleDelete(event.id)}
+                onClick={() => handleDelete(event)}
                 className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-sm font-medium text-rose-700 hover:bg-rose-100"
               >
                 <Trash2 className="h-4 w-4" />

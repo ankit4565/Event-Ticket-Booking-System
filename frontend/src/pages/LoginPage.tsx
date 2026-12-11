@@ -1,5 +1,7 @@
 import { FormEvent, useState } from 'react';
+import { ShieldCheck, User } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
+import { DEMO_ACCOUNTS, DemoAccount } from '../config/demoAccounts';
 import { useAuth } from '../context/AuthContext';
 
 export function LoginPage() {
@@ -10,18 +12,29 @@ export function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
+  const signIn = async (credentials: { email: string; password: string }) => {
     setError(null);
     setLoading(true);
     try {
-      await login(email, password);
+      await login(credentials.email, credentials.password);
       navigate('/');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed');
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    void signIn({ email, password });
+  };
+
+  /** Fills the form too, so the user can see which credentials were used. */
+  const handleDemoSignIn = (account: DemoAccount) => {
+    setEmail(account.email);
+    setPassword(account.password);
+    void signIn(account);
   };
 
   return (
@@ -82,6 +95,38 @@ export function LoginPage() {
             Create an account
           </Link>
         </p>
+
+        <section aria-labelledby="demo-accounts-heading" className="mt-6 border-t border-slate-100 pt-6">
+          <h2
+            id="demo-accounts-heading"
+            className="text-xs font-semibold uppercase tracking-wide text-slate-500"
+          >
+            Try a demo account
+          </h2>
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {DEMO_ACCOUNTS.map((account) => {
+              const Icon = account.role === 'ADMIN' ? ShieldCheck : User;
+              return (
+                <button
+                  key={account.email}
+                  type="button"
+                  disabled={loading}
+                  onClick={() => handleDemoSignIn(account)}
+                  aria-label={`Use ${account.label} account`}
+                  className="group rounded-xl border border-slate-200 p-3 text-left transition hover:border-indigo-300 hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <span className="flex items-center gap-1.5 text-sm font-semibold text-slate-900 group-hover:text-indigo-700">
+                    <Icon className="h-4 w-4" />
+                    {account.label}
+                  </span>
+                  <span className="mt-0.5 block text-xs text-slate-500">{account.description}</span>
+                  <span className="mt-2 block font-mono text-xs text-slate-600">{account.email}</span>
+                  <span className="block font-mono text-xs text-slate-600">{account.password}</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
       </div>
     </div>
   );

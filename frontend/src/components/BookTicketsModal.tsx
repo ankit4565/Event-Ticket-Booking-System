@@ -56,7 +56,8 @@ export function BookTicketsModal({ event, onClose, onSuccess }: BookTicketsModal
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+        {/* noValidate: our own check below gives a clearer message than the browser's tooltip */}
+        <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-4">
           <div>
             <label htmlFor="ticket-count" className="block text-sm font-medium text-slate-700">
               Number of tickets

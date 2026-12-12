@@ -21,9 +21,9 @@ function AdminRoute({ children }: { children: ReactElement }) {
 
 function AppRoutes() {
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen">
       <Navbar />
-      <main>
+      <main className="pb-16">
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />

@@ -1,6 +1,8 @@
 import { FormEvent, useState } from 'react';
 import { ShieldCheck, User } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
+import { AuthLayout } from '../components/AuthLayout';
+import { Alert, Button, Field, Input } from '../components/ui';
 import { DEMO_ACCOUNTS, DemoAccount } from '../config/demoAccounts';
 import { useAuth } from '../context/AuthContext';
 
@@ -38,96 +40,92 @@ export function LoginPage() {
   };
 
   return (
-    <div className="mx-auto mt-12 max-w-md px-4">
-      <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-        <h1 className="text-2xl font-bold text-slate-900">Sign In</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Access upcoming events and manage your ticket bookings.
-        </p>
+    <AuthLayout
+      title="Sign in"
+      description="Welcome back. Sign in to book and manage your tickets."
+      footer={
+        <>
+          <p className="mt-6 text-center text-sm text-zinc-500">
+            New to StagePass?{' '}
+            <Link to="/register" className="font-medium text-zinc-900 underline-offset-4 hover:underline">
+              Create an account
+            </Link>
+          </p>
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-          <div>
-            <label htmlFor="login-email" className="block text-sm font-medium text-slate-700">
-              Email
-            </label>
-            <input
-              id="login-email"
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
-            />
-          </div>
+          <section aria-labelledby="demo-accounts-heading" className="mt-10">
+            <div className="flex items-center gap-3">
+              <span className="h-px flex-1 bg-zinc-200" />
+              <h2
+                id="demo-accounts-heading"
+                className="text-xs font-medium uppercase tracking-wider text-zinc-400"
+              >
+                Try a demo account
+              </h2>
+              <span className="h-px flex-1 bg-zinc-200" />
+            </div>
 
-          <div>
-            <label htmlFor="login-password" className="block text-sm font-medium text-slate-700">
-              Password
-            </label>
-            <input
-              id="login-password"
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
-            />
-          </div>
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              {DEMO_ACCOUNTS.map((account) => {
+                const Icon = account.role === 'ADMIN' ? ShieldCheck : User;
+                return (
+                  <button
+                    key={account.email}
+                    type="button"
+                    disabled={loading}
+                    onClick={() => handleDemoSignIn(account)}
+                    aria-label={`Use ${account.label} account`}
+                    className="group rounded-lg border border-zinc-200 bg-white p-3 text-left shadow-xs transition-colors hover:border-zinc-300 hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    <span className="flex items-center justify-between text-sm font-medium text-zinc-900">
+                      {account.label}
+                      <Icon className="h-4 w-4 text-zinc-400 group-hover:text-zinc-600" aria-hidden="true" />
+                    </span>
+                    <span className="mt-0.5 block text-xs leading-snug text-zinc-500">
+                      {account.description}
+                    </span>
+                    <span className="mt-2.5 block truncate font-mono text-[11px] text-zinc-500">
+                      {account.email}
+                    </span>
+                    <span className="block font-mono text-[11px] text-zinc-400">{account.password}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <Field label="Email" htmlFor="login-email">
+          <Input
+            id="login-email"
+            type="email"
+            autoComplete="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@example.com"
+          />
+        </Field>
 
-          {error && (
-            <p className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>
-          )}
+        <Field label="Password" htmlFor="login-password">
+          <Input
+            id="login-password"
+            type="password"
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="••••••••"
+          />
+        </Field>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60"
-          >
-            {loading ? 'Signing in...' : 'Sign In'}
-          </button>
-        </form>
+        {error && <Alert tone="error">{error}</Alert>}
 
-        <p className="mt-6 text-center text-sm text-slate-600">
-          New here?{' '}
-          <Link to="/register" className="font-semibold text-indigo-600 hover:text-indigo-700">
-            Create an account
-          </Link>
-        </p>
-
-        <section aria-labelledby="demo-accounts-heading" className="mt-6 border-t border-slate-100 pt-6">
-          <h2
-            id="demo-accounts-heading"
-            className="text-xs font-semibold uppercase tracking-wide text-slate-500"
-          >
-            Try a demo account
-          </h2>
-          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {DEMO_ACCOUNTS.map((account) => {
-              const Icon = account.role === 'ADMIN' ? ShieldCheck : User;
-              return (
-                <button
-                  key={account.email}
-                  type="button"
-                  disabled={loading}
-                  onClick={() => handleDemoSignIn(account)}
-                  aria-label={`Use ${account.label} account`}
-                  className="group rounded-xl border border-slate-200 p-3 text-left transition hover:border-indigo-300 hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  <span className="flex items-center gap-1.5 text-sm font-semibold text-slate-900 group-hover:text-indigo-700">
-                    <Icon className="h-4 w-4" />
-                    {account.label}
-                  </span>
-                  <span className="mt-0.5 block text-xs text-slate-500">{account.description}</span>
-                  <span className="mt-2 block font-mono text-xs text-slate-600">{account.email}</span>
-                  <span className="block font-mono text-xs text-slate-600">{account.password}</span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      </div>
-    </div>
+        <Button type="submit" disabled={loading} className="w-full">
+          {loading ? 'Signing in…' : 'Sign in'}
+        </Button>
+      </form>
+    </AuthLayout>
   );
 }

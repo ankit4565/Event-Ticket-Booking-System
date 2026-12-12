@@ -150,7 +150,7 @@ export function EventsDashboardPage() {
             type="date"
             aria-label="Start date"
             leading="From"
-            className="pl-12"
+            leadingInset="pl-12"
             value={filters.startDate ?? ''}
             onChange={(e) => updateFilter('startDate')(e.target.value)}
           />
@@ -158,7 +158,7 @@ export function EventsDashboardPage() {
             type="date"
             aria-label="End date"
             leading="To"
-            className="pl-10"
+            leadingInset="pl-9"
             value={filters.endDate ?? ''}
             onChange={(e) => updateFilter('endDate')(e.target.value)}
           />
@@ -168,7 +168,7 @@ export function EventsDashboardPage() {
             aria-label="Minimum price"
             placeholder="Min price"
             leading="$"
-            className="pl-7"
+            leadingInset="pl-7"
             value={filters.minPrice ?? ''}
             onChange={(e) => updateFilter('minPrice')(e.target.value)}
           />
@@ -178,7 +178,7 @@ export function EventsDashboardPage() {
             aria-label="Maximum price"
             placeholder="Max price"
             leading="$"
-            className="pl-7"
+            leadingInset="pl-7"
             value={filters.maxPrice ?? ''}
             onChange={(e) => updateFilter('maxPrice')(e.target.value)}
           />

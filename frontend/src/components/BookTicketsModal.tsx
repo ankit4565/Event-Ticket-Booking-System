@@ -80,7 +80,7 @@ export function BookTicketsModal({ event, onClose, onSuccess }: BookTicketsModal
           <h2 id="book-tickets-title" className="text-base font-semibold text-zinc-900">
             Book tickets
           </h2>
-          <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close dialog">
+          <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="Close dialog">
             <X className="h-4 w-4" aria-hidden="true" />
           </Button>
         </div>
@@ -105,28 +105,28 @@ export function BookTicketsModal({ event, onClose, onSuccess }: BookTicketsModal
                 <Button
                   variant="secondary"
                   size="icon"
-                  className="h-9 w-9"
                   aria-label="Decrease tickets"
                   disabled={!Number.isInteger(count) || count <= 1}
                   onClick={() => step(-1)}
                 >
                   <Minus className="h-4 w-4" aria-hidden="true" />
                 </Button>
-                <Input
-                  id="ticket-count"
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={event.seatsAvailable}
-                  value={tickets}
-                  onChange={(e) => setTickets(e.target.value)}
-                  className="w-20 text-center tabular-nums"
-                  autoFocus
-                />
+                <div className="w-20">
+                  <Input
+                    id="ticket-count"
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={event.seatsAvailable}
+                    value={tickets}
+                    onChange={(e) => setTickets(e.target.value)}
+                    className="text-center tabular-nums"
+                    autoFocus
+                  />
+                </div>
                 <Button
                   variant="secondary"
                   size="icon"
-                  className="h-9 w-9"
                   aria-label="Increase tickets"
                   disabled={count >= event.seatsAvailable}
                   onClick={() => step(1)}

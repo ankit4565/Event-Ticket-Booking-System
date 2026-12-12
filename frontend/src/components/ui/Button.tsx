@@ -2,7 +2,7 @@ import { ComponentProps } from 'react';
 import { cx } from '../../utils/cx';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
-export type ButtonSize = 'sm' | 'md' | 'icon';
+export type ButtonSize = 'sm' | 'md' | 'icon' | 'icon-sm';
 
 const BASE =
   'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors ' +
@@ -22,7 +22,8 @@ const VARIANTS: Record<ButtonVariant, string> = {
 const SIZES: Record<ButtonSize, string> = {
   sm: 'h-8 px-3 text-xs',
   md: 'h-9 px-4 text-sm',
-  icon: 'h-8 w-8',
+  icon: 'h-9 w-9',
+  'icon-sm': 'h-8 w-8',
 };
 
 /** Class names for anything that should look like a button, e.g. a router Link. */

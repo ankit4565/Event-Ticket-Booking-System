@@ -1,7 +1,60 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Calendar, MapPin, Ticket } from 'lucide-react';
+import { Ticket } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { bookingsApi } from '../api/client';
+import {
+  Alert,
+  Badge,
+  BadgeTone,
+  Button,
+  buttonClasses,
+  DateTile,
+  EmptyState,
+  PageHeader,
+  Skeleton,
+} from '../components/ui';
 import { BookingItem } from '../types';
+import { cx } from '../utils/cx';
+import { formatCurrency, formatEventDate, formatShortDate, isPast, pluralize } from '../utils/format';
+
+type DisplayStatus = 'upcoming' | 'past' | 'cancelled';
+
+const STATUS_BADGE: Record<DisplayStatus, { label: string; tone: BadgeTone }> = {
+  upcoming: { label: 'Confirmed', tone: 'success' },
+  past: { label: 'Past', tone: 'neutral' },
+  cancelled: { label: 'Cancelled', tone: 'neutral' },
+};
+
+/** A confirmed booking for an event that already happened is shown as Past. */
+function displayStatus(booking: BookingItem): DisplayStatus {
+  if (booking.status === 'cancelled') return 'cancelled';
+  return isPast(booking.event.dateTime) ? 'past' : 'upcoming';
+}
+
+/** Upcoming bookings first (soonest event first), then the rest (most recently booked first). */
+function sortBookings(bookings: BookingItem[]): BookingItem[] {
+  return [...bookings].sort((a, b) => {
+    const aUpcoming = displayStatus(a) === 'upcoming';
+    const bUpcoming = displayStatus(b) === 'upcoming';
+    if (aUpcoming !== bUpcoming) return aUpcoming ? -1 : 1;
+    return aUpcoming
+      ? new Date(a.event.dateTime).getTime() - new Date(b.event.dateTime).getTime()
+      : new Date(b.bookedAt).getTime() - new Date(a.bookedAt).getTime();
+  });
+}
+
+function BookingSkeleton() {
+  return (
+    <div className="flex gap-4 rounded-lg border border-zinc-200 bg-white p-5">
+      <Skeleton className="h-12 w-12 rounded-md" />
+      <div className="flex-1 space-y-2 pt-1">
+        <Skeleton className="h-4 w-1/3" />
+        <Skeleton className="h-3 w-1/2" />
+        <Skeleton className="h-3 w-1/4" />
+      </div>
+    </div>
+  );
+}
 
 export function MyBookingsPage() {
   const [bookings, setBookings] = useState<BookingItem[]>([]);
@@ -14,7 +67,8 @@ export function MyBookingsPage() {
     setError(null);
     try {
       const res = await bookingsApi.myBookings();
-      setBookings(res.bookings);
+      // Sort once on load, so a cancelled booking stays in place instead of jumping.
+      setBookings(sortBookings(res.bookings));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load bookings');
     } finally {
@@ -40,83 +94,105 @@ export function MyBookingsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
-      <h1 className="text-2xl font-bold tracking-tight text-slate-900">My Bookings</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Review your reservations or cancel upcoming confirmed bookings.
-      </p>
+    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-10">
+      <PageHeader
+        title="My bookings"
+        description="Your tickets and booking history. You can cancel an upcoming booking until the event starts."
+      />
 
       {error && (
-        <div className="mt-4 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div>
+        <Alert tone="error" className="mt-6">
+          {error}
+        </Alert>
       )}
 
-      <div className="mt-6 space-y-4">
+      <div className="mt-6">
         {loading ? (
-          <p className="text-sm text-slate-500">Loading your bookings...</p>
-        ) : bookings.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
-            <p className="font-medium text-slate-700">You have no bookings yet.</p>
+          <div className="space-y-3" aria-busy="true">
+            <BookingSkeleton />
+            <BookingSkeleton />
           </div>
+        ) : bookings.length === 0 ? (
+          <EmptyState
+            icon={Ticket}
+            title="No bookings yet"
+            description="When you book tickets for an event, they will show up here."
+            action={
+              <Link to="/" className={buttonClasses('secondary')}>
+                Browse events
+              </Link>
+            }
+          />
         ) : (
-          bookings.map((booking) => {
-            const canCancel =
-              booking.status === 'confirmed' &&
-              new Date(booking.event.dateTime) > new Date();
+          <ul className="space-y-3">
+            {bookings.map((booking) => {
+              const status = displayStatus(booking);
+              const badge = STATUS_BADGE[status];
+              const unitPrice = booking.totalPrice / booking.tickets;
 
-            return (
-              <div
-                key={booking.id}
-                className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center"
-              >
-                <div className="space-y-1.5">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs text-slate-500">
-                      {booking.event.eventCode}
-                    </span>
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${
-                        booking.status === 'confirmed'
-                          ? 'bg-emerald-50 text-emerald-700'
-                          : 'bg-slate-100 text-slate-600'
-                      }`}
-                    >
-                      {booking.status}
-                    </span>
-                  </div>
-                  <h2 className="text-lg font-semibold text-slate-900">{booking.event.name}</h2>
-                  <div className="flex flex-wrap gap-4 text-sm text-slate-600">
-                    <span className="inline-flex items-center gap-1">
-                      <MapPin className="h-4 w-4 text-slate-400" />
-                      {booking.event.venue}
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <Calendar className="h-4 w-4 text-slate-400" />
-                      {new Date(booking.event.dateTime).toLocaleString()}
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <Ticket className="h-4 w-4 text-slate-400" />
-                      {booking.tickets} {booking.tickets === 1 ? 'ticket' : 'tickets'} &middot; $
-                      {booking.totalPrice.toFixed(2)}
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-400">
-                    Booked on {new Date(booking.bookedAt).toLocaleString()}
-                  </p>
-                </div>
+              return (
+                <li
+                  key={booking.id}
+                  className={cx(
+                    'rounded-lg border border-zinc-200 p-4 shadow-xs sm:p-5',
+                    status === 'upcoming' ? 'bg-white' : 'bg-zinc-50/60'
+                  )}
+                >
+                  <div className="flex gap-4">
+                    <DateTile iso={booking.event.dateTime} muted={status !== 'upcoming'} />
 
-                {canCancel && (
-                  <button
-                    type="button"
-                    disabled={cancellingId === booking.id}
-                    onClick={() => handleCancel(booking.id)}
-                    className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-700 transition hover:bg-rose-100 disabled:opacity-60"
-                  >
-                    {cancellingId === booking.id ? 'Cancelling...' : 'Cancel Booking'}
-                  </button>
-                )}
-              </div>
-            );
-          })
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h2
+                              className={cx(
+                                'font-semibold leading-snug',
+                                status === 'upcoming' ? 'text-zinc-900' : 'text-zinc-600'
+                              )}
+                            >
+                              {booking.event.name}
+                            </h2>
+                            <Badge tone={badge.tone}>{badge.label}</Badge>
+                          </div>
+                          <p className="mt-1 text-sm text-zinc-500">
+                            {formatEventDate(booking.event.dateTime)}
+                          </p>
+                          <p className="text-sm text-zinc-500">{booking.event.venue}</p>
+                        </div>
+
+                        <div className="sm:text-right">
+                          <p className="font-semibold tabular-nums text-zinc-900">
+                            {formatCurrency(booking.totalPrice)}
+                          </p>
+                          <p className="text-xs tabular-nums text-zinc-500">
+                            {pluralize(booking.tickets, 'ticket')} × {formatCurrency(unitPrice)}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-3">
+                        <p className="text-xs text-zinc-400">
+                          Booked {formatShortDate(booking.bookedAt)} · Ref{' '}
+                          <span className="font-mono">{booking.id.slice(0, 8).toUpperCase()}</span>
+                        </p>
+                        {status === 'upcoming' && (
+                          <Button
+                            variant="danger"
+                            size="sm"
+                            disabled={cancellingId === booking.id}
+                            onClick={() => handleCancel(booking.id)}
+                          >
+                            {cancellingId === booking.id ? 'Cancelling…' : 'Cancel booking'}
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         )}
       </div>
     </div>

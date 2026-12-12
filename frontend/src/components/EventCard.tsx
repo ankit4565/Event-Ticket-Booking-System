@@ -1,82 +1,72 @@
-import { Calendar, MapPin, Tag, Users } from 'lucide-react';
+import { Clock, MapPin } from 'lucide-react';
 import { EventItem } from '../types';
+import { formatCurrency, formatEventDate, isPast } from '../utils/format';
+import { Button, DateTile } from './ui';
 
 interface EventCardProps {
   event: EventItem;
   onBook: (event: EventItem) => void;
 }
 
-const categoryStyles: Record<string, string> = {
-  concert: 'bg-purple-50 text-purple-700 ring-purple-200',
-  conference: 'bg-sky-50 text-sky-700 ring-sky-200',
-  sports: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-  theatre: 'bg-amber-50 text-amber-700 ring-amber-200',
-};
+/** Seats at or below this count are flagged as nearly sold out. */
+const LOW_SEATS_THRESHOLD = 10;
+
+function SeatStatus({ seats, started }: { seats: number; started: boolean }) {
+  if (started) return <span className="text-zinc-500">Already started</span>;
+  if (seats <= 0) return <span className="font-medium text-red-600">Sold out</span>;
+  if (seats <= LOW_SEATS_THRESHOLD) {
+    return <span className="font-medium text-amber-600">Only {seats} seats left</span>;
+  }
+  return <span className="text-zinc-500">{seats} seats available</span>;
+}
 
 export function EventCard({ event, onBook }: EventCardProps) {
-  const isPast = new Date(event.dateTime) <= new Date();
-  const isSoldOut = event.seatsAvailable <= 0;
-  const disabled = isPast || isSoldOut;
-
-  const badgeClass =
-    categoryStyles[event.category.toLowerCase()] ?? 'bg-slate-100 text-slate-700 ring-slate-200';
+  const started = isPast(event.dateTime);
+  const soldOut = event.seatsAvailable <= 0;
 
   return (
-    <article className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:shadow-md">
-      <div>
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <span
-            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ring-1 ring-inset ${badgeClass}`}
-          >
-            <Tag className="h-3 w-3" />
-            {event.category}
-          </span>
-          <span className="font-mono text-xs text-slate-500">{event.eventCode}</span>
-        </div>
-
-        <h3 className="text-lg font-semibold text-slate-900">{event.name}</h3>
-
-        <div className="mt-3 space-y-1.5 text-sm text-slate-600">
-          <p className="flex items-center gap-2">
-            <MapPin className="h-4 w-4 shrink-0 text-slate-400" />
-            <span>{event.venue}</span>
-          </p>
-          <p className="flex items-center gap-2">
-            <Calendar className="h-4 w-4 shrink-0 text-slate-400" />
-            <span>{new Date(event.dateTime).toLocaleString()}</span>
-          </p>
-          <p className="flex items-center gap-2">
-            <Users className="h-4 w-4 shrink-0 text-slate-400" />
-            <span>
-              {isSoldOut ? (
-                <span className="font-medium text-rose-600">Sold out</span>
-              ) : event.seatsAvailable <= 10 ? (
-                <span className="font-medium text-amber-600">
-                  Only {event.seatsAvailable} seats left
-                </span>
-              ) : (
-                <span>{event.seatsAvailable} seats available</span>
-              )}
-            </span>
-          </p>
+    <article className="flex flex-col rounded-lg border border-zinc-200 bg-white p-5 shadow-xs transition hover:border-zinc-300 hover:shadow-sm">
+      <div className="flex items-start gap-4">
+        <DateTile iso={event.dateTime} muted={started} />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-medium uppercase tracking-wider text-zinc-500">
+              {event.category}
+            </p>
+            <p className="font-mono text-[11px] text-zinc-400">{event.eventCode}</p>
+          </div>
+          <h3 className="mt-1 font-semibold leading-snug text-zinc-900">{event.name}</h3>
         </div>
       </div>
 
-      <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
+      <div className="mb-5 mt-4 space-y-1.5 text-sm text-zinc-600">
+        <p className="flex items-center gap-2">
+          <MapPin className="h-4 w-4 shrink-0 text-zinc-400" aria-hidden="true" />
+          <span className="truncate">{event.venue}</span>
+        </p>
+        <p className="flex items-center gap-2">
+          <Clock className="h-4 w-4 shrink-0 text-zinc-400" aria-hidden="true" />
+          <span>{formatEventDate(event.dateTime)}</span>
+        </p>
+      </div>
+
+      <div className="mt-auto flex items-end justify-between gap-3 border-t border-zinc-100 pt-4">
         <div>
-          <p className="text-xs text-slate-500">Ticket Price</p>
-          <p className="text-lg font-bold text-slate-900">${event.ticketPrice.toFixed(2)}</p>
+          <p className="text-lg font-semibold tabular-nums text-zinc-900">
+            {formatCurrency(event.ticketPrice)}
+          </p>
+          <p className="text-xs">
+            <SeatStatus seats={event.seatsAvailable} started={started} />
+          </p>
         </div>
 
-        <button
-          type="button"
+        <Button
           aria-label={`Book ${event.name}`}
-          disabled={disabled}
+          disabled={started || soldOut}
           onClick={() => onBook(event)}
-          className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
         >
-          {isPast ? 'Started' : isSoldOut ? 'Sold Out' : 'Book'}
-        </button>
+          {started ? 'Started' : soldOut ? 'Sold out' : 'Book'}
+        </Button>
       </div>
     </article>
   );

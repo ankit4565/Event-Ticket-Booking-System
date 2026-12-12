@@ -83,13 +83,19 @@ function EventRow({
             {!past && event.seatsAvailable <= 0 && <Badge tone="danger">Sold out</Badge>}
             {isEditing && <Badge tone="warning">Editing</Badge>}
           </div>
-          <p className="mt-0.5 text-xs text-zinc-500">
-            <span className="font-mono">{event.eventCode}</span> ·{' '}
-            <span className="capitalize">{event.category}</span> · {formatEventDate(event.dateTime)}
+          <p className="mt-0.5 flex flex-wrap gap-x-1.5 text-xs text-zinc-500">
+            <span className="font-mono">{event.eventCode}</span>
+            <span aria-hidden="true">·</span>
+            <span className="capitalize">{event.category}</span>
+            <span aria-hidden="true">·</span>
+            <span className="whitespace-nowrap">{formatEventDate(event.dateTime)}</span>
           </p>
-          <p className="text-xs text-zinc-500">
-            {event.venue} · {formatCurrency(event.ticketPrice)} ·{' '}
-            <span className="font-medium text-zinc-700">{event.seatsAvailable} seats</span>
+          <p className="flex flex-wrap gap-x-1.5 text-xs text-zinc-500">
+            <span>{event.venue}</span>
+            <span aria-hidden="true">·</span>
+            <span className="tabular-nums">{formatCurrency(event.ticketPrice)}</span>
+            <span aria-hidden="true">·</span>
+            <span className="font-medium tabular-nums text-zinc-700">{event.seatsAvailable} seats</span>
           </p>
         </div>
       </div>
@@ -108,9 +114,9 @@ function EventRow({
             }}
           />
         </div>
-        <Button variant="secondary" onClick={onAddSeats}>
+        <Button variant="secondary" onClick={onAddSeats} aria-label={`Add seats to ${event.name}`}>
           <Plus className="h-4 w-4" aria-hidden="true" />
-          Add seats
+          Add
         </Button>
         <span className="mx-1 h-5 w-px bg-zinc-200" aria-hidden="true" />
         <Button variant="ghost" size="icon" onClick={onEdit} aria-label={`Edit ${event.name}`} title="Edit">

@@ -95,7 +95,9 @@ export function EventsDashboardPage() {
         description="Find and book concerts, conferences, sports and theatre."
         actions={
           !loading && (
-            <p className="text-sm tabular-nums text-zinc-500">{pluralize(events.length, 'event')}</p>
+            <p className="hidden text-sm tabular-nums text-zinc-500 sm:block">
+              {pluralize(events.length, 'event')}
+            </p>
           )
         }
       />
@@ -146,22 +148,26 @@ export function EventsDashboardPage() {
         </div>
 
         <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-[1fr_1fr_0.8fr_0.8fr_auto]">
-          <Input
-            type="date"
-            aria-label="Start date"
-            leading="From"
-            leadingInset="pl-12"
-            value={filters.startDate ?? ''}
-            onChange={(e) => updateFilter('startDate')(e.target.value)}
-          />
-          <Input
-            type="date"
-            aria-label="End date"
-            leading="To"
-            leadingInset="pl-9"
-            value={filters.endDate ?? ''}
-            onChange={(e) => updateFilter('endDate')(e.target.value)}
-          />
+          <div className="col-span-2 sm:col-span-1">
+            <Input
+              type="date"
+              aria-label="Start date"
+              leading="From"
+              leadingInset="pl-12"
+              value={filters.startDate ?? ''}
+              onChange={(e) => updateFilter('startDate')(e.target.value)}
+            />
+          </div>
+          <div className="col-span-2 sm:col-span-1">
+            <Input
+              type="date"
+              aria-label="End date"
+              leading="To"
+              leadingInset="pl-9"
+              value={filters.endDate ?? ''}
+              onChange={(e) => updateFilter('endDate')(e.target.value)}
+            />
+          </div>
           <Input
             type="number"
             min="0"

@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildEvent, jsonResponse, mockFetch, renderApp, signInAs } from './helpers';
@@ -142,5 +142,33 @@ describe('Events dashboard', () => {
     expect(await screen.findByText(/tickets booked successfully/i)).toBeInTheDocument();
     expect(await screen.findByText(/only 6 seats left/i)).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: /book tickets/i })).not.toBeInTheDocument();
+  });
+
+  it('opens an accessible dialog with ticket stepper buttons that closes on Escape', async () => {
+    mockFetch((url) =>
+      url.endsWith('/api/events')
+        ? jsonResponse({ events: [{ ...concert, seatsAvailable: 2 }] })
+        : undefined
+    );
+
+    renderApp('/');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: /book synthwave live/i }));
+
+    const dialog = screen.getByRole('dialog', { name: /book tickets/i });
+    const ticketInput = within(dialog).getByLabelText(/number of tickets/i);
+    const decrease = within(dialog).getByRole('button', { name: /decrease tickets/i });
+    const increase = within(dialog).getByRole('button', { name: /increase tickets/i });
+
+    expect(ticketInput).toHaveValue(1);
+    expect(decrease).toBeDisabled();
+
+    await user.click(increase);
+    expect(ticketInput).toHaveValue(2);
+    expect(within(dialog).getByText('$150.00')).toBeInTheDocument();
+    expect(increase).toBeDisabled(); // cannot exceed the 2 seats available
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

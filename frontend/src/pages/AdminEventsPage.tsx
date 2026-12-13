@@ -13,6 +13,7 @@ import {
   Select,
   Skeleton,
 } from '../components/ui';
+import { EVENT_CATEGORIES } from '../config/eventCategories';
 import { EventItem } from '../types';
 import { cx } from '../utils/cx';
 import { formatCurrency, formatEventDate, isPast } from '../utils/format';
@@ -36,8 +37,6 @@ const EMPTY_FORM: EventFormState = {
   ticketPrice: '',
   seatsAvailable: '',
 };
-
-const CATEGORIES = ['concert', 'conference', 'sports', 'theatre'];
 
 /** Converts an ISO timestamp to the local "YYYY-MM-DDTHH:mm" a datetime-local input expects. */
 function toLocalDateTimeInput(iso: string): string {
@@ -328,7 +327,7 @@ export function AdminEventsPage() {
                 onChange={(e) => updateField('category')(e.target.value)}
                 className="capitalize"
               >
-                {CATEGORIES.map((category) => (
+                {EVENT_CATEGORIES.map((category) => (
                   <option key={category} value={category}>
                     {category}
                   </option>

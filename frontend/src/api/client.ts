@@ -1,6 +1,5 @@
+import { TOKEN_STORAGE_KEY } from '../config/storageKeys';
 import { BookingItem, EventItem, User } from '../types';
-
-const TOKEN_KEY = 'stagepass_token';
 
 let unauthorizedHandler: (() => void) | null = null;
 
@@ -14,7 +13,7 @@ export function setUnauthorizedHandler(handler: (() => void) | null): void {
 }
 
 async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const token = localStorage.getItem(TOKEN_KEY);
+  const token = localStorage.getItem(TOKEN_STORAGE_KEY);
   const headers = new Headers(options.headers);
   if (!headers.has('Content-Type') && options.body) {
     headers.set('Content-Type', 'application/json');

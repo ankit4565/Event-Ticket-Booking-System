@@ -5,6 +5,7 @@ import { eventsApi, EventSearchParams } from '../api/client';
 import { BookTicketsModal } from '../components/BookTicketsModal';
 import { EventCard } from '../components/EventCard';
 import { Alert, Button, EmptyState, Input, PageHeader, Select, Skeleton } from '../components/ui';
+import { EVENT_CATEGORIES } from '../config/eventCategories';
 import { EventItem } from '../types';
 import { pluralize } from '../utils/format';
 
@@ -17,8 +18,6 @@ const INITIAL_FILTERS: EventSearchParams = {
   minPrice: '',
   maxPrice: '',
 };
-
-const CATEGORIES = ['concert', 'conference', 'sports', 'theatre'];
 
 function hasActiveFilters(filters?: EventSearchParams): filters is EventSearchParams {
   return (
@@ -139,7 +138,7 @@ export function EventsDashboardPage() {
             className="capitalize"
           >
             <option value="">All categories</option>
-            {CATEGORIES.map((category) => (
+            {EVENT_CATEGORIES.map((category) => (
               <option key={category} value={category}>
                 {category}
               </option>

@@ -25,7 +25,6 @@ export interface TokenPayload {
 
 export interface IUserRepository {
   findByEmail(email: string): Promise<UserRecord | null>;
-  findById(id: string): Promise<UserRecord | null>;
   create(data: {
     name: string;
     email: string;

@@ -35,6 +35,19 @@ describe('Events API (/api/events)', () => {
       expect(res.status).toBe(401);
     });
 
+    it('rejects a forged or malformed bearer token with 401', async () => {
+      const forged = await request(app)
+        .get('/api/events')
+        .set('Authorization', 'Bearer not-a-real-jwt');
+      expect(forged.status).toBe(401);
+      expect(forged.body.error.message).toBe('Invalid or expired token');
+
+      const wrongScheme = await request(app)
+        .get('/api/events')
+        .set('Authorization', `Token ${userToken}`);
+      expect(wrongScheme.status).toBe(401);
+    });
+
     it('rejects regular USER creating an event with 403', async () => {
       const res = await request(app)
         .post('/api/events')
@@ -193,6 +206,42 @@ describe('Events API (/api/events)', () => {
       expect(byDateRange.body.events).toHaveLength(1);
       expect(byDateRange.body.events[0].eventCode).toBe('SPRT-01');
     });
+
+    it('rejects inverted ranges and malformed filter values with a clear 400', async () => {
+      const cases = [
+        { query: 'minPrice=200&maxPrice=100', message: 'minPrice cannot be greater than maxPrice' },
+        {
+          query: `startDate=${futureDate(20)}&endDate=${futureDate(10)}`,
+          message: 'startDate cannot be after endDate',
+        },
+        { query: 'minPrice=cheap', message: 'Invalid numeric query parameter: minPrice' },
+        { query: 'startDate=someday', message: 'Invalid date query parameter: startDate' },
+      ];
+
+      for (const { query, message } of cases) {
+        const res = await request(app)
+          .get(`/api/events/search?${query}`)
+          .set('Authorization', `Bearer ${userToken}`);
+        expect(res.status, query).toBe(400);
+        expect(res.body.error.message, query).toBe(message);
+      }
+    });
+
+    it('includes past events only when an admin asks for them', async () => {
+      const asAdmin = await request(app)
+        .get('/api/events?includePast=true')
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(asAdmin.status).toBe(200);
+      expect(asAdmin.body.events.map((e: { eventCode: string }) => e.eventCode)).toContain('PAST-01');
+
+      const asUser = await request(app)
+        .get('/api/events?includePast=true')
+        .set('Authorization', `Bearer ${userToken}`);
+      expect(asUser.status).toBe(200);
+      expect(asUser.body.events.map((e: { eventCode: string }) => e.eventCode)).not.toContain(
+        'PAST-01'
+      );
+    });
   });
 
   describe('PUT /api/events/:id, DELETE /api/events/:id & POST /api/events/:id/add-seats', () => {
@@ -290,6 +339,23 @@ describe('Events API (/api/events)', () => {
         .send({ seats: 50 });
       expect(okRes.status).toBe(200);
       expect(okRes.body.event.seatsAvailable).toBe(70);
+    });
+
+    it('returns 404 when updating, deleting, or adding seats to an unknown event', async () => {
+      const unknownId = '00000000-0000-0000-0000-000000000000';
+      const auth = { Authorization: `Bearer ${adminToken}` };
+
+      const update = await request(app).put(`/api/events/${unknownId}`).set(auth).send({ name: 'X' });
+      const remove = await request(app).delete(`/api/events/${unknownId}`).set(auth);
+      const addSeats = await request(app)
+        .post(`/api/events/${unknownId}/add-seats`)
+        .set(auth)
+        .send({ seats: 5 });
+
+      for (const res of [update, remove, addSeats]) {
+        expect(res.status).toBe(404);
+        expect(res.body.error.message).toBe('Event not found');
+      }
     });
   });
 });

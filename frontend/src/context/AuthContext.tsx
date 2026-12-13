@@ -1,13 +1,10 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from 'react';
 import { authApi, setUnauthorizedHandler } from '../api/client';
+import { TOKEN_STORAGE_KEY, USER_STORAGE_KEY } from '../config/storageKeys';
 import { User } from '../types';
-
-const TOKEN_KEY = 'stagepass_token';
-const USER_KEY = 'stagepass_user';
 
 interface AuthContextValue {
   user: User | null;
-  token: string | null;
   isAdmin: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (name: string, email: string, password: string) => Promise<void>;
@@ -18,7 +15,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 function readStoredUser(): User | null {
   try {
-    const raw = localStorage.getItem(USER_KEY);
+    const raw = localStorage.getItem(USER_STORAGE_KEY);
     return raw ? (JSON.parse(raw) as User) : null;
   } catch {
     return null;
@@ -26,13 +23,11 @@ function readStoredUser(): User | null {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [token, setToken] = useState<string | null>(() => localStorage.getItem(TOKEN_KEY));
   const [user, setUser] = useState<User | null>(() => readStoredUser());
 
   const persistSession = (nextToken: string, nextUser: User) => {
-    localStorage.setItem(TOKEN_KEY, nextToken);
-    localStorage.setItem(USER_KEY, JSON.stringify(nextUser));
-    setToken(nextToken);
+    localStorage.setItem(TOKEN_STORAGE_KEY, nextToken);
+    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(nextUser));
     setUser(nextUser);
   };
 
@@ -47,9 +42,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = useCallback(() => {
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(USER_KEY);
-    setToken(null);
+    localStorage.removeItem(TOKEN_STORAGE_KEY);
+    localStorage.removeItem(USER_STORAGE_KEY);
     setUser(null);
   }, []);
 
@@ -64,7 +58,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     <AuthContext.Provider
       value={{
         user,
-        token,
         isAdmin: user?.role === 'ADMIN',
         login,
         register,
